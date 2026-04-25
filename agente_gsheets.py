@@ -2,6 +2,7 @@ import gspread
 from google.oauth2.service_account import Credentials
 import re
 import os
+import json
 from datetime import datetime
 from telegram import Update
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
@@ -9,13 +10,19 @@ from difflib import SequenceMatcher
 
 # ==================== CONFIGURACIÓN ====================
 TOKEN = "8332143077:AAERkwkWH-_blCtCw67_n5sFzmQcYCQd8PA"
-
-# Tu hoja de Google Sheets
 SPREADSHEET_ID = "1Z4BallxCYKMYduYW8qAkkXLNLO2LYDIRIZnhGAScZhk"
 SHEET_NAME = "Hoja 1"
 
-# Archivo de credenciales
-CREDENTIALS_FILE = "credentials.json"
+# Leer credenciales desde variable de entorno
+CREDENTIALS_JSON = os.environ.get("GOOGLE_CREDENTIALS")
+if not CREDENTIALS_JSON:
+    # Fallback: leer desde archivo local (para pruebas en PC)
+    try:
+        with open("credentials.json", "r") as f:
+            CREDENTIALS_JSON = f.read()
+    except:
+        print("❌ ERROR: No encontré GOOGLE_CREDENTIALS ni credentials.json")
+        exit(1)
 # ========================================================
 
 SCOPES = [
@@ -26,7 +33,8 @@ SCOPES = [
 sesiones = {}
 
 def conectar_sheets():
-    creds = Credentials.from_service_account_file(CREDENTIALS_FILE, scopes=SCOPES)
+    creds_dict = json.loads(CREDENTIALS_JSON)
+    creds = Credentials.from_service_account_info(creds_dict, scopes=SCOPES)
     client = gspread.authorize(creds)
     spreadsheet = client.open_by_key(SPREADSHEET_ID)
     return spreadsheet.worksheet(SHEET_NAME)
